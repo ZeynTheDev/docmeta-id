@@ -1,33 +1,154 @@
 dataset:
   id: "zeynthedev/docmeta-id"
-  version: "0.1.0"
+  version: "0.2.0"
+  schema_version: "1.1"
   status: "pilot"
 
-  schema_version: "1.0"
+  paths:
+    annotations_dir: "annotations"
+    data_dir: "data"
+    manifest: "data/metadata.jsonl"
 
   target_fields:
     document_numbers:
       type: "array[string]"
-      description: "One or more document numbers."
-
+      description: "All official document numbers visible on the selected page, in reading order."
+      model_target: true
     document_subject:
       type: "string"
-      description: "Perihal, tentang, or document subject."
+      description: "The document subject transcribed from PERIHAL/HAL/TENTANG/JUDUL or an equivalent field."
+      model_target: true
+    subject_source_field:
+      type: "categorical metadata"
+      description: "Canonical provenance label for the visible subject field; not a model target."
+      model_target: false
 
   document_families:
-    - correspondence
-    - regulation
-    - decision
+    correspondence:
+      label: "Surat dinas"
+      document_types:
+        - surat_undangan
+        - surat_pemberitahuan
+        - surat_edaran
+        - surat_edaran_bersama
+        - surat_permohonan
+        - surat_permintaan
+        - surat_tugas
+        - surat_perintah
+        - surat_pengantar
+        - surat_keterangan
+        - surat_rekomendasi
+    regulation:
+      label: "Peraturan"
+      document_types:
+        - undang_undang
+        - peraturan_pemerintah
+        - peraturan_presiden
+        - peraturan_menteri
+        - peraturan_lembaga
+        - peraturan_daerah
+        - peraturan_kepala_daerah
+    decision:
+      label: "SK dan SKB"
+      document_types:
+        - keputusan
+        - keputusan_bersama
 
-  source_fields:
-    - PERIHAL
-    - HAL
-    - TENTANG
-    - JUDUL
-    - OTHER
+  subject_source_field_normalization:
+    PERIHAL:
+      - "perihal"
+      - "prihal"
+      - "hal"
+    TENTANG:
+      - "tentang"
+    JUDUL:
+      - "judul"
 
-  image:
-    format: "PNG"
-    color_mode: "RGB"
-    preserve_aspect_ratio: true
+  quota_profiles:
+    pilot:
+      description: "200-document pilot collection target."
+      targets:
+        - id: "correspondence_invitation"
+          label: "Surat undangan"
+          document_family: "correspondence"
+          document_types: ["surat_undangan"]
+          target: 25
+        - id: "correspondence_notice_circular"
+          label: "Surat pemberitahuan dan edaran"
+          document_family: "correspondence"
+          document_types: ["surat_pemberitahuan", "surat_edaran", "surat_edaran_bersama"]
+          target: 25
+        - id: "correspondence_request_application"
+          label: "Surat permohonan dan permintaan"
+          document_family: "correspondence"
+          document_types: ["surat_permohonan", "surat_permintaan"]
+          target: 25
+        - id: "correspondence_assignment_order"
+          label: "Surat tugas dan perintah (tidak masuk kuota pilot saat ini)"
+          document_family: "correspondence"
+          document_types: ["surat_tugas", "surat_perintah"]
+          target: 0
+        - id: "correspondence_forwarding_certificate_recommendation"
+          label: "Surat pengantar, keterangan, dan rekomendasi"
+          document_family: "correspondence"
+          document_types: ["surat_pengantar", "surat_keterangan", "surat_rekomendasi"]
+          target: 25
+        - id: "regulation_law"
+          label: "Undang-Undang"
+          document_family: "regulation"
+          document_types: ["undang_undang"]
+          target: 10
+        - id: "regulation_government_regulation"
+          label: "Peraturan Pemerintah"
+          document_family: "regulation"
+          document_types: ["peraturan_pemerintah"]
+          target: 10
+        - id: "regulation_presidential_regulation"
+          label: "Peraturan Presiden"
+          document_family: "regulation"
+          document_types: ["peraturan_presiden"]
+          target: 10
+        - id: "regulation_ministry_agency"
+          label: "Peraturan Menteri/Lembaga"
+          document_family: "regulation"
+          document_types: ["peraturan_menteri", "peraturan_lembaga"]
+          target: 10
+        - id: "regulation_regional"
+          label: "Perda/Peraturan Kepala Daerah"
+          document_family: "regulation"
+          document_types: ["peraturan_daerah", "peraturan_kepala_daerah"]
+          target: 10
+        - id: "decision_sk"
+          label: "Keputusan (SK)"
+          document_family: "decision"
+          document_types: ["keputusan"]
+          target: 30
+        - id: "decision_skb"
+          label: "Keputusan Bersama (SKB)"
+          document_family: "decision"
+          document_types: ["keputusan_bersama"]
+          target: 20
+      expected_total: 200
 
+    final:
+      description: "Final dataset target after the pilot."
+      targets:
+        - id: "correspondence"
+          label: "Surat dinas"
+          document_family: "correspondence"
+          target: 280
+        - id: "regulation"
+          label: "Peraturan"
+          document_family: "regulation"
+          target: 125
+        - id: "decision"
+          label: "SK dan SKB"
+          document_family: "decision"
+          target: 95
+      expected_total: 500
+
+  build:
+    include_verification_statuses:
+      - "human_verified"
+      - "adjudicated"
+    allow_pending_override: true
